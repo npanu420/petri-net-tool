@@ -13,3 +13,19 @@
 .side-nav > ul > li:nth-child(2) > a.side-menu--active .side-menu__sub-icon {
     transform: rotate(180deg);
 }
+
+@media (min-width: 768px) and (max-width: 1279px) {
+    nav.side-nav {
+        width: 185px;
+    }
+
+    nav.side-nav .side-menu .side-menu__title,
+    nav.side-nav .side-menu .side-menu__title .side-menu__sub-icon {
+        display: flex;
+    }
+
+    nav.side-nav .side-menu .side-menu__title {
+        line-height: 1.2;
+        margin-left: 0.45rem;
+    }
+}

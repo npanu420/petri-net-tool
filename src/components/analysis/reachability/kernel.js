@@ -1,85 +1,102 @@
-import { initConditions, transitionsReadyToFire, checkNewNodeToAdd, nextMarking, mergeSameNodes, removeUnreachableNodes, isAlreadyOnMarking } from './utils'
+import { enabled, fire, markKey, OMEGA } from '../../../petriNet'
 
-const generateReachabilityMarking = (places, transitions, arcs) => {
-    const [newPlaces, newTransitions] = removeUnreachableNodes(places, transitions, arcs)
-    const m = []
-    const all = []
-    let counter = 0
-    let counterM = 1
-    const tol = 310
-    const { m0, pre, post } = initConditions(newPlaces, newTransitions, arcs)
-    m.push([m0])
-    all.push({mLabel:'m0',mSequence:m0.marking})
-    while (checkNewNodeToAdd(m[counter],pre) && m.length < tol) {
-        let newNode = []
-        const possibleMarking = m[counter]
-        possibleMarking.forEach((m) => {
-            transitionsReadyToFire(m.marking,pre).forEach((t) => {
-                const next = nextMarking(m.marking,pre,post,t)
-                if (isAlreadyOnMarking(all,next).length === 0) {
-                    all.push({mLabel:'m'+counterM,mSequence:next})
-                    newNode.push({
-                        source:m.target,
-                        transition:t,
-                        target:'m'+counterM,
-                        mRef:'m'+counterM,
-                        marking:next
-                    })
-                    counterM++                            
-                } else if (isAlreadyOnMarking(all,next).length === 1) {
-                    all.push({mLabel:isAlreadyOnMarking(all,next)[0],mSequence:next})
-                    newNode.push({
-                        source:m.target,
-                        transition:t,
-                        target:'m'+counterM,
-                        mRef:isAlreadyOnMarking(all,next)[0],
-                        marking:'OLD'
-                    })
-                    counterM++
+const limits = { tree: 2500, states: 1000, edges: 5000 }
+
+function ancestors(node, tree) {
+    const branch = []
+    for (let current = node; current; current = tree[current.parent]) branch.push(current)
+    return branch
+}
+
+// Keep occurrences on separate branches while applying the ancestor rule.
+// Merge equal labels only after deciding how to expand each occurrence.
+// A capped place also represents its remaining capacity. For a pumpable
+// comparison, both the tokens and that remaining capacity must be covered.
+function allowsGrowth(marking, ancestor, capacities) {
+    return ancestor.every((value, i) => capacities[i] === null ? value <= marking[i] : value === marking[i])
+}
+
+function accelerate(marking, branch, capacities) {
+    const growth = []
+    let changed
+    do {
+        changed = false
+        for (const ancestor of branch) {
+            if (!allowsGrowth(marking, ancestor.marking, capacities)) continue
+            const places = []
+            marking.forEach((value, i) => {
+                if (value !== OMEGA && value > ancestor.marking[i]) {
+                    marking[i] = OMEGA
+                    places.push(i)
                 }
             })
-        })
-        counter++
-        m[counter] = newNode
-    }
-    return m
+            if (places.length) {
+                growth.push({ ancestor: ancestor.id, places })
+                changed = true
+            }
+        }
+    } while (changed)
+    return growth
 }
 
-const initNodesAndTransitions = (markingObj, target) => {
-    const position = { x: 0, y: 0 }
-    const edgeType = target === 'tree' ? 'smoothstep' : 'straight'
-    let initialNodes = []
-    let initialEdges = []
-    const isRoot = markingObj.filter(o => o.filter(m => m.source !== '' && m.mRef === 'm0').length)
-    markingObj.forEach((el,i) => {
-        el.forEach((m) => {
-            const newNode = {
-                id: m.target,
-                type: ((i === 0 && target === 'tree') || (i === 0 && target === 'graph' && !isRoot) ? 'root' : (target === 'tree' ? 'nodeV' : 'nodeV')),
-                position,
-                data: {
-                    label: m.marking === 'OLD' ? m.marking : '('+m.marking.toString()+')',
-                    mRef: m.mRef
-                }
+export function explore(net, symbolic = false, budget = limits) {
+    const root = { id: 0, state: 0, marking: net.initial, growth: [] }
+    const tree = [root]
+    const nodes = [{ id: 0, marking: net.initial, occurrence: 0 }]
+    const edges = []
+    const known = new Map([[markKey(net.initial), 0]])
+    const edgeKeys = new Set()
+    const queue = [root]
+    const unboundedPlaces = new Set()
+    const result = status => ({ tree, nodes, edges, status, unboundedPlaces })
+
+    for (let cursor = 0; cursor < queue.length; cursor++) {
+        const source = queue[cursor]
+        const branch = ancestors(source, tree)
+        for (const rule of net.rules) {
+            if (!enabled(source.marking, rule)) continue
+            const marking = fire(source.marking, rule)
+            const growth = symbolic ? accelerate(marking, branch, net.capacities) : []
+            const key = markKey(marking)
+            const existing = known.get(key)
+            if (!symbolic && branch.some(node =>
+                key !== markKey(node.marking) && allowsGrowth(marking, node.marking, net.capacities))) {
+                return result('unbounded')
             }
-            if (i > 0) {
-                const newEdge = {
-                    id: m.transition+'-'+m.target,
-                    type: edgeType,
-                    source: m.source,
-                    target: m.target,
-                    label: m.transition,
-                    markerEnd: {type:'arrowclosed'}
-                }
-                initialEdges.push(newEdge)
+            const state = existing ?? nodes.length
+            const edgeKey = JSON.stringify([source.state, state, rule.id])
+            if (tree.length >= budget.tree || state >= budget.states || edges.length >= budget.edges) {
+                return result('partial')
             }
-            initialNodes.push(newNode)
-        })
-    })
-    if (target === 'graph') {
-        return mergeSameNodes(initialNodes, initialEdges)
+            const occurrence = {
+                id: tree.length,
+                state,
+                parent: source.id,
+                transition: rule.id,
+                marking,
+                growth,
+                repeated: symbolic
+                    ? branch.find(node => markKey(node.marking) === key)?.id
+                    : nodes[existing]?.occurrence,
+            }
+            if (existing === undefined) {
+                known.set(key, state)
+                nodes.push({ id: state, marking, occurrence: occurrence.id })
+                marking.forEach((value, i) => {
+                    if (value === OMEGA) unboundedPlaces.add(i)
+                })
+            }
+            if (!edgeKeys.has(edgeKey)) {
+                edges.push({ source: source.state, target: state, transition: rule.id })
+                edgeKeys.add(edgeKey)
+            }
+            tree.push(occurrence)
+            if (occurrence.repeated === undefined) queue.push(occurrence)
+        }
     }
-    return [initialNodes, initialEdges]
+    return result('complete')
 }
 
-export { generateReachabilityMarking, initNodesAndTransitions }
+export function firingSequence(tree, occurrence) {
+    return ancestors(tree[occurrence], tree).reverse().slice(1).map(node => node.transition)
+}

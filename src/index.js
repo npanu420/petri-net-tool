@@ -4,22 +4,22 @@ import { Provider } from 'react-redux'
 import { store } from './app/store'
 import App from './App'
 import reportWebVitals from './reportWebVitals'
-import { createBrowserRouter, RouterProvider, Navigate } from "react-router-dom"
+import { createBrowserRouter, createHashRouter, RouterProvider, Navigate } from "react-router-dom"
 import { Editor } from './components/simulation/Editor'
+import { TokenGame } from './components/simulation/TokenGame'
 import './index.css'
 import { routes as r } from './config/routes'
 import { Reachability } from './components/analysis/reachability/Reachability'
-import { Boundedness } from './components/analysis//boundedness/Boundedness'
-import { Liveness } from './components/analysis/liveness/Liveness'
-import { Reversibility } from './components/analysis/reversibility/Reversibility'
+import { BehavioralAnalysis } from './components/analysis/BehavioralAnalysis'
 import { IncidenceMatrix } from './components/analysis/incidence_matrix/IncidenceMatrix'
-import { TInvariants } from './components/analysis/invariants/TInvariants'
-import { SInvariants } from './components/analysis/invariants/SInvariants'
+import { Invariants } from './components/analysis/invariants/Invariants'
 import { SiphonsTraps } from './components/analysis/siphons_traps/SiphonsTraps'
+import { ReductionRules } from './components/analysis/ReductionRules'
 
 const container = document.getElementById('root');
 const root = createRoot(container);
-const router = createBrowserRouter([
+const createRouter = process.env.PUBLIC_URL ? createHashRouter : createBrowserRouter
+const router = createRouter([
     {
         path: '/',
         element: <Navigate to={r.dashboard.slug} replace />,
@@ -33,20 +33,24 @@ const router = createBrowserRouter([
                 element: <Editor />,
             },
             {
+                path: r.simulation.children[1].slug,
+                element: <TokenGame />,
+            },
+            {
                 path: r.analysis.children[0].slug,
                 element: <Reachability />,
             },
             {
                 path: r.analysis.children[1].slug,
-                element: <Boundedness />,
+                element: <BehavioralAnalysis property="Boundedness" />,
             },
             {
                 path: r.analysis.children[2].slug,
-                element: <Liveness />,
+                element: <BehavioralAnalysis property="Liveness" />,
             },
             {
                 path: r.analysis.children[3].slug,
-                element: <Reversibility />,
+                element: <BehavioralAnalysis property="Reversibility" />,
             },
             {
                 path: r.analysis.children[4].slug,
@@ -54,15 +58,23 @@ const router = createBrowserRouter([
             },
             {
                 path: r.analysis.children[5].slug,
-                element: <TInvariants />,
+                element: <Invariants />,
             },
             {
                 path: r.analysis.children[6].slug,
-                element: <SInvariants />,
+                element: <Invariants placeInvariant />,
             },
             {
                 path: r.analysis.children[7].slug,
                 element: <SiphonsTraps />,
+            },
+            {
+                path: r.analysis.children[8].slug,
+                element: <BehavioralAnalysis property="Fairness" />,
+            },
+            {
+                path: r.analysis.children[9].slug,
+                element: <ReductionRules />,
             },
         ]
     }

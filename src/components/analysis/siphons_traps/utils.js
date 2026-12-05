@@ -1,10 +1,10 @@
 const getInputSubset = (selection, transitions, arcs) => {
-    const intup = arcs.filter(a => selection.includes(a.target)).map(e => e.source)
+    const intup = arcs.filter(a => a.label !== '0' && a.label !== 0 && selection.includes(a.target)).map(e => e.source)
     return transitions.filter(t => intup.includes(t.id)).map(e => e.data.label)
 }
 
 const getOutputSubset = (selection, transitions, arcs) => {
-    const output = arcs.filter(a => selection.includes(a.source)).map(e => e.target)
+    const output = arcs.filter(a => a.label !== '0' && a.label !== 0 && selection.includes(a.source)).map(e => e.target)
     return transitions.filter(t => output.includes(t.id)).map(e => e.data.label)
 }
 

@@ -21,14 +21,11 @@ export const SubsetSelection = ({ places, transitions, arcs }) => {
         if (selectionIDs.length) {
             const selectionLabels = places.filter(p => selectionIDs.includes(p.id)).map(e => e.data.label)
             dispatch(setPlaceAnalysis({
-                status:'pending',
+                status:'fulfilled',
                 selection: selectionLabels,
                 pre: getInputSubset(selectionIDs,transitions,arcs),
                 post: getOutputSubset(selectionIDs,transitions,arcs)
             }))
-            setTimeout(() => {
-                dispatch(setPlaceAnalysis({status:'fulfilled'}))
-            },1500)                
         } else {
             const toast = {
                 isVisible: true,

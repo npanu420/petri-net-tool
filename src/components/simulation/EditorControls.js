@@ -45,6 +45,7 @@ export const EditorControls = ({ onSaveCanvas }) => {
                         <div className="nav-item box h-full mr-3 flex items-center zoom-in">
                             <button
                                 type="button"
+                                aria-label="Save net"
                                 className={'nav-link h-full px-6' + (activeTool === 'save' ? ' active' : '')}
                                 onClick={onSaveCanvas}
                                 onMouseEnter={() => dispatch(setSelectMsg('save'))}
@@ -58,6 +59,7 @@ export const EditorControls = ({ onSaveCanvas }) => {
                         <div className="nav-item box h-full mr-3 flex items-center zoom-in">
                             <button
                                 type="button"
+                                aria-label="Add place"
                                 className={'nav-link h-full px-6' + (activeTool === 'place' ? ' active' : '')}
                                 onClick={() => onControlsClick('place')}
                                 onMouseEnter={() => dispatch(setSelectMsg('place'))}
@@ -71,6 +73,7 @@ export const EditorControls = ({ onSaveCanvas }) => {
                         <div className="nav-item box h-full mr-3 flex items-center zoom-in">
                             <button
                                 type="button"
+                                aria-label="Add transition"
                                 className={'nav-link h-full px-6' + (activeTool === 'transition' ? ' active' : '')}
                                 onClick={() => onControlsClick('transition')}
                                 onMouseEnter={() => dispatch(setSelectMsg('transition'))}
@@ -84,6 +87,7 @@ export const EditorControls = ({ onSaveCanvas }) => {
                         <div className="nav-item box h-full mr-3 flex items-center zoom-in">
                             <button
                                 type="button"
+                                aria-label="Select and edit"
                                 className={'nav-link h-full px-6' + (activeTool === 'pointer' ? ' active' : '')}
                                 onClick={() => onControlsClick('pointer')}
                                 onMouseEnter={() => dispatch(setSelectMsg('pointer'))}
@@ -97,6 +101,7 @@ export const EditorControls = ({ onSaveCanvas }) => {
                         <div className="nav-item box h-full mr-3 flex items-center zoom-in">
                             <button
                                 type="button"
+                                aria-label="Arc style"
                                 className={'nav-link h-full px-6' + (activeTool === 'arc' ? ' active' : '')}
                                 onClick={() => onControlsClick('arc')}
                                 onMouseEnter={() => dispatch(setSelectMsg('arc'))}
@@ -110,6 +115,7 @@ export const EditorControls = ({ onSaveCanvas }) => {
                         <div className="nav-item box h-full mr-3 flex items-center zoom-in">
                             <button
                                 type="button"
+                                aria-label="Clear canvas"
                                 className={'nav-link h-full px-6' + (activeTool === 'delete' ? ' active' : '')}
                                 onClick={() => onControlsClick('delete')}
                                 onMouseEnter={() => dispatch(setSelectMsg('delete'))}

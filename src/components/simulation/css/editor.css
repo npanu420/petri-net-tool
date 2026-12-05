@@ -1,9 +1,6 @@
 .react-flow__attribution {
     display: none;
 }
-.react-flow__node{
-    visibility: visible !important;
-}
 .my-custom-node{
     background-color: #fff;
     border: 2px solid;
@@ -41,6 +38,10 @@
 .place-node .token {
     width: 60px;
 }
+.place-capacity {
+    color: #506d89;
+    font-size: 0.75em;
+}
 .place-node .react-flow__handle.source {
     background-color: rgb(30 64 175);
 }
@@ -61,6 +62,201 @@
     height: 60px;
     border-color: rgb(13 148 136);
 }
-.h-500{
-    height: 600px;
+.petri-panel {
+    color: #233f5c;
+    font-variant-numeric: tabular-nums;
+    min-width: 0;
+}
+.petri-panel h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.7rem;
+}
+.petri-panel h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+.petri-panel p {
+    margin-block: 0.5rem;
+    overflow-wrap: anywhere;
+}
+.petri-actions, .mark-query, .mark-values {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    align-items: center;
+    margin-block: 0.9rem;
+}
+.petri-actions .btn[aria-pressed="true"] {
+    background: #193d70;
+    color: #fff;
+    border-color: #193d70;
+}
+.petri-canvas {
+    width: 100%;
+    height: clamp(330px, 56vh, 660px);
+    overflow: hidden;
+    border-radius: 0.7rem;
+    border: 1px solid #d5e0eb;
+    background: #f7fafc;
+}
+.editor-canvas {
+    height: clamp(390px, 65vh, 790px);
+}
+.token-canvas .react-flow__edge-path,
+.editor-canvas .react-flow__edge-path {
+    stroke: #536f8b;
+    stroke-width: 1.7px;
+}
+.token-game-node .react-flow__handle {
+    opacity: 0;
+    pointer-events: none;
+}
+.transition-node.token-enabled {
+    cursor: pointer;
+    background: #cbf4e3;
+    border-color: #087457;
+    box-shadow: 0 0 0 5px #bde8d88c;
+}
+.transition-node.token-firing {
+    background: #ffe8ad;
+    border-color: #b45309;
+    box-shadow: 0 0 0 5px #ffedc4;
+}
+.token-count {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.petri-marking {
+    display: grid;
+    gap: 0.35rem;
+    background: #f1f6fc;
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+}
+.petri-details {
+    margin-block: 1rem;
+    padding: 0.65rem 0.8rem;
+    border: 1px solid #d5e0eb;
+    border-radius: 0.5rem;
+}
+.petri-details summary {
+    cursor: pointer;
+    font-weight: 650;
+}
+.petri-details ol, .petri-details ul, .petri-list {
+    list-style: none;
+    padding-block: 0.5rem;
+}
+.petri-details li, .petri-list li {
+    padding: 0.25rem 0;
+    overflow-wrap: anywhere;
+}
+.petri-deadlock {
+    color: #9c2c32;
+    font-weight: 650;
+}
+.petri-notice {
+    padding: 0.8rem;
+    background: #fffae9;
+    border-left: 3px solid #b65b14;
+    border-radius: 0.3rem;
+}
+.mark-node {
+    height: 100%;
+    box-sizing: border-box;
+    display: grid;
+    align-content: center;
+    gap: 0.12rem;
+    padding: 0.35rem 0.6rem;
+    border: 2px solid #aebfd0;
+    border-radius: 0.65rem;
+    background: #fff;
+    text-align: center;
+    color: #233f5c;
+    cursor: pointer;
+}
+.mark-node .react-flow__handle {
+    opacity: 0;
+    pointer-events: none;
+}
+.mark-node .mark-vector {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 0.83rem ui-monospace, Consolas, monospace;
+}
+.mark-node small {
+    min-height: 0.9rem;
+    font-size: 0.67rem;
+}
+.mark-initial {
+    background: #e5efff;
+    border-color: #3365a9;
+}
+.mark-omega {
+    background: #fff2cc;
+    border-color: #a26700;
+}
+.mark-deadlock {
+    background: #fff0ef;
+    border-color: #b83e46;
+}
+.mark-selected {
+    outline: 3px solid #557ba4;
+    outline-offset: 3px;
+}
+.mark-legend {
+    padding: 0.15rem 0.45rem;
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 0.3rem;
+    font-size: 0.78rem;
+}
+.graph-controls label, .mark-query label, .mark-picker {
+    font-weight: 650;
+}
+.mark-query input, .mark-query textarea, .mark-picker select, .graph-controls select, .petri-panel input {
+    padding: 0.43rem 0.6rem;
+    color: #233f5c;
+    background: #fff;
+    border: 1px solid #9cadbe;
+    border-radius: 0.35rem;
+    max-width: 100%;
+}
+.mark-picker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-block: 1rem;
+}
+.mark-inspector {
+    background: #f1f6fc;
+    padding: 0.95rem;
+    border-radius: 0.55rem;
+}
+.mark-values span {
+    background: white;
+    padding: 0.2rem 0.5rem;
+    border: 1px solid #d5e0eb;
+    border-radius: 0.35rem;
+    overflow-wrap: anywhere;
+}
+.omega-reason {
+    color: #784b05;
+}
+.petri-table {
+    width: 100%;
+    margin-block: 0.95rem;
+    text-align: left;
+}
+.petri-table th, .petri-table td {
+    padding: 0.55rem;
+    border-bottom: 1px solid #d5e0eb;
+}
+.petri-table thead {
+    background: #f0f5fb;
 }

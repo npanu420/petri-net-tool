@@ -1,55 +1,31 @@
-# petri-nets-tool-reactjs
+# Petri Net Tool
 
-A simple Petri Net tool for educational purpose built with ReactJS.
+Petri net editor, simulator and analysis tool for the Formal Methods lab.
 
-## Demo
+Maintainer · [npanu420](https://github.com/npanu420)
 
-- [https://petri-net-tool.albertovalerio.com/](https://petri-net-tool.albertovalerio.com/)
+[Open Petri Net Tool](https://npanu420.github.io/petri-net-tool/)
 
-## Features
+## Run locally
 
-- **Graphical editor**
-- **Behavioral analysis**
-- **Structural analysis**
+From the project directory, with Node.js and npm installed:
 
-Properties analizable:
-
-- Reachability
-- Boundedness
-- Liveness
-- Reversibility
-- Incidence matrix
-- T-invariants
-- S-invariants
-- Siphons & Traps 
-
-## System Requirements
-
-- **NODE.JS** (tested on v14.19.3)
-- **NPM** (tested on v6.14.17)
-
-## Installation
-
-```python
-git clone git@github.com:albertovalerio/petri-nets-tool-reactjs.git
-```
-```python
-cd /petri-nets-tool-reactjs
-```
-```python
-npm install
-```
-```python
-npm start
+```powershell
+npm.cmd ci
+npm.cmd start
 ```
 
-## Contact
+Open [localhost:3000](http://localhost:3000). On macOS or Linux, use `npm` in place of `npm.cmd`.
 
-My name is **Alberto G. Valerio** and this project has been realized by me as university laboratory activity for the exam in *Formal Methods for Computer Science*, Master Degree in Computer Science, curriculum studies in Artificial Intelligence at University of Bari "Aldo Moro", Italy.
+## Lab workflow
 
-My email - [info@albertovalerio.com](info@albertovalerio.com)
+- **Petri Net Editor** supports weighted arcs, an editable initial marking and optional place capacities. An enabled firing must leave each capped place at or below its capacity. The editor saves locally in the browser and can open or download JSON net files.
+- **Token Game** starts at M₀. Click an enabled transition to animate consumption and production. The trace shows each firing as M′ = M − Pre + Post. Undo and reset work within the simulation.
+- **Reachability & Coverability** offers two graphs and two trees with labeled arcs, selectable markings and finite marking queries. A tree retains repeated leaf occurrences. The coverability tree introduces ω when a successor grows relative to an ancestor on its branch. The graph merges equal markings.
+- **Behavioral analysis** reports place bounds, safety, token conservation, liveness, deadlocks, reversibility and bounded fairness. Checks requiring a complete reachability graph report an undetermined result when it is unavailable. The app marks computations that stop at the display limit as partial.
+- **Structural analysis** shows C (places × transitions), A (Cᵀ), pre/post matrices and neighborhoods. Invariant pages show the homogeneous equations and check user-entered vectors. Siphons & Traps checks selected place sets. Reduction Rules can download a copy of the net with a single transformation applied.
 
-My website: [https://albertovalerio.com](https://albertovalerio.com)
+The theory follows the course slides in `petri-nets_Part1four.pptx` and `9) Petri-nets A.Y. 2025-2026.pdf`. The app uses the untimed place/transition model.
 
 ## Acknowledgments
 
@@ -61,4 +37,4 @@ My website: [https://albertovalerio.com](https://albertovalerio.com)
 
 ## License
 
-Distributed under the [MIT](https://choosealicense.com/licenses/mit/) License. See `LICENSE.txt` for more information.
+Distributed under the [MIT](https://choosealicense.com/licenses/mit/) License. See `LICENSE` for more information.

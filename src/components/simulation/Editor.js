@@ -1,274 +1,180 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
-import 'reactflow/dist/style.css';
-import ReactFlow, { MiniMap, Controls, Background, useNodesState, useEdgesState, ReactFlowProvider, MarkerType } from 'reactflow';
-import './css/editor.css';
-import { EditorControls } from './EditorControls';
-import { useDispatch, useSelector } from 'react-redux';
-import { getActiveTool, getCanvasOpt, getIsSelectable, getIsSidebarVisible, getModalOpt, getToastOpt, setActiveTool, setCanvasOpt, setElementToModify, setIsSelectable, setIsSidebarVisible, setModalOpt, setToastOpt } from '../../features/controlsSlice';
-import { PlaceNode } from './PlaceNode';
-import { TransitionNode } from './TransitionNode';
-import { addElementToNet, deleteElementFromNet, getArcs, getPlaces, getTransitions, resetNet, saveNet, updateElementFromNet } from '../../features/netSlice';
-import { Toast } from '../utils/Toast';
-import { Sidebar } from '../utils/Sidebar';
-import { Modal } from '../utils/Modal';
+import React, { useRef, useState } from 'react'
+import 'reactflow/dist/style.css'
+import ReactFlow, { MiniMap, Controls, Background, useNodesState, useEdgesState, MarkerType } from 'reactflow'
+import { Link } from 'react-router-dom'
+import { useDispatch, useSelector } from 'react-redux'
+import { getActiveTool, getCanvasOpt, getIsSelectable, getIsSidebarVisible, getModalOpt, getToastOpt,
+    setActiveTool, setElementToModify, setIsSidebarVisible, setModalOpt, setToastOpt } from '../../features/controlsSlice'
+import { resetNet, saveNet } from '../../features/netSlice'
+import { readNet } from '../../petriNet'
+import { EditorControls } from './EditorControls'
+import { PlaceNode } from './PlaceNode'
+import { TransitionNode } from './TransitionNode'
+import { downloadNet, parseNetFile } from './netFile'
+import { Toast } from '../utils/Toast'
+import { Sidebar } from '../utils/Sidebar'
+import { Modal } from '../utils/Modal'
+import './css/editor.css'
 
-export const Editor = () => {
+const nodeTypes = { place: PlaceNode, transition: TransitionNode }
 
+function nextLabel(nodes, type) {
+    const labels = new Set(nodes.map(node => node.data.label))
+    const prefix = type === 'place' ? 'p' : 't'
+    let number = 1
+    while (labels.has(prefix + number)) number++
+    return prefix + number
+}
+
+function nextId(elements) {
+    const ids = new Set(elements.map(element => element.id))
+    let number = elements.length + 1
+    while (ids.has(String(number))) number++
+    return String(number)
+}
+
+export function Editor() {
     const dispatch = useDispatch()
     const activeTool = useSelector(getActiveTool)
     const isSelectable = useSelector(getIsSelectable)
     const toastOpt = useSelector(getToastOpt)
     const modalOpt = useSelector(getModalOpt)
     const isSidebarVisible = useSelector(getIsSidebarVisible)
-    const places = useSelector(getPlaces)
-    const transitions = useSelector(getTransitions)
-    const arcs = useSelector(getArcs)
     const canvasOpt = useSelector(getCanvasOpt)
+    const [saved] = useState(readNet)
+    const [nodes, setNodes, onNodesChange] = useNodesState([...saved.places, ...saved.transitions])
+    const [edges, setEdges, onEdgesChange] = useEdgesState(saved.arcs)
+    const [flow, setFlow] = useState(null)
+    const [message, setMessage] = useState('')
+    const [fileError, setFileError] = useState('')
+    const wrapper = useRef(null)
+    const fileInput = useRef(null)
 
-    const initialNodes = () => {
-        if (localStorage.getItem('places') || localStorage.getItem('transitions')) {
-            return JSON.parse(localStorage.getItem('places')).concat(JSON.parse(localStorage.getItem('transitions')))
-        } else if (places.length || transitions.length) {
-            return places.concat(transitions)
+    function persist(nextNodes = nodes, nextEdges = edges) {
+        dispatch(saveNet({ nodes: nextNodes, edges: nextEdges }))
+    }
+
+    function update(nextNodes, nextEdges) {
+        setNodes(nextNodes)
+        setEdges(nextEdges)
+        persist(nextNodes, nextEdges)
+        setMessage('')
+    }
+
+    function addNode(event) {
+        if (!flow || !['place', 'transition'].includes(activeTool)) return
+        const bounds = wrapper.current.getBoundingClientRect()
+        const center = flow.project({ x: event.clientX - bounds.left, y: event.clientY - bounds.top })
+        const data = { label: nextLabel(nodes, activeTool) }
+        if (activeTool === 'place') data.tokens = '0'
+        const node = {
+            id: nextId(nodes), type: activeTool, data,
+            position: { x: center.x - (activeTool === 'place' ? 30 : 12.5), y: center.y - 30 },
+        }
+        update([...nodes, node], edges)
+    }
+
+    function addArc({ source, target }) {
+        if (flow.getNode(source).type === flow.getNode(target).type) {
+            dispatch(setToastOpt({ isVisible: true, context: 'pending', title: 'Invalid connection',
+                msg: 'Connect a place to a transition or a transition to a place.' }))
+            return
+        }
+        if (edges.some(edge => edge.source === source && edge.target === target)) return
+        update(nodes, [...edges, { id: nextId(edges), type: canvasOpt.editor.arcType,
+            source, target, label: '1', markerEnd: { type: MarkerType.ArrowClosed } }])
+    }
+
+    function editElement(_, element) {
+        if (activeTool !== 'pointer') return
+        dispatch(setElementToModify(element))
+        dispatch(setIsSidebarVisible(true))
+        dispatch(setToastOpt({ isVisible: false }))
+    }
+
+    function resetCanvas() {
+        setNodes([])
+        setEdges([])
+        dispatch(resetNet())
+        dispatch(setModalOpt({ isVisible: false }))
+        dispatch(setActiveTool('place'))
+        setMessage('')
+        setFileError('')
+    }
+
+    function updateElement(element) {
+        if (element.type === 'place' || element.type === 'transition') {
+            const label = element.data.label.trim()
+            if (!label || nodes.some(node => node.id !== element.id && node.data.label === label)) return false
+            const data = element.type === 'place' ? { label, tokens: String(BigInt(element.data.tokens)) } : { label }
+            if (element.type === 'place' && element.data.capacity) data.capacity = String(BigInt(element.data.capacity))
+            update(nodes.map(node => node.id === element.id ? { ...node, data } : node), edges)
         } else {
-            return []
+            update(nodes, edges.map(edge => edge.id === element.id ? { ...edge, label: String(BigInt(element.label)) } : edge))
+        }
+        dispatch(setIsSidebarVisible(false))
+        dispatch(setElementToModify({}))
+        return true
+    }
+
+    function deleteElement(element) {
+        if (element.type === 'place' || element.type === 'transition') {
+            update(nodes.filter(node => node.id !== element.id),
+                edges.filter(edge => edge.source !== element.id && edge.target !== element.id))
+        } else {
+            update(nodes, edges.filter(edge => edge.id !== element.id))
+        }
+        dispatch(setIsSidebarVisible(false))
+        dispatch(setElementToModify({}))
+    }
+
+    async function importNet(event) {
+        const file = event.target.files[0]
+        event.target.value = ''
+        if (!file) return
+        try {
+            const imported = parseNetFile(await file.text())
+            update(imported.nodes, imported.edges)
+            setFileError('')
+            setMessage('Opened ' + file.name)
+            requestAnimationFrame(() => flow?.fitView({ padding: 0.18 }))
+        } catch (error) {
+            setFileError(error instanceof SyntaxError ? 'The file does not contain valid JSON.' : error.message)
         }
     }
-    const initialEdges = localStorage.getItem('arcs') ? JSON.parse(localStorage.getItem('arcs')) : (arcs.length ? arcs : [])
 
-    const reactFlowWrapper = useRef(null)
-    const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
-    const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges)
-    const [reactFlowInstance, setReactFlowInstance] = useState(null)
-    const nodeTypes = useMemo(() => ({place: PlaceNode, transition: TransitionNode}),[])
-
-    const onPaneClick = useCallback((e) => {
-        e.preventDefault()
-        const reactFlowBounds = reactFlowWrapper.current.getBoundingClientRect()
-        const position = reactFlowInstance.project({
-            x: e.clientX - reactFlowBounds.left - 50,
-            y: e.clientY - reactFlowBounds.top - 50,
-        })
-        const id = nodes.length === 0 ? '1' : String(Math.max(...nodes.map(n => parseInt(n.id))) + 1)
-        const _places = reactFlowInstance.getNodes().filter(p => p.type === 'place')
-        const _transitions = reactFlowInstance.getNodes().filter(p => p.type === 'transition')
-        const placeLabel = _places.length === 0 ? '1' : String(_places.length + 1)
-        const transitionLabel = _transitions.length === 0 ? '1' : String(_transitions.length + 1)
-        if (activeTool === 'place') {
-            const el = {
-                id,
-                type: 'place',
-                position,
-                data: { label: 'p'+placeLabel, tokens: '0' },
-            }
-            setNodes((nds) => nds.concat(el))
-            dispatch(addElementToNet({type:el.type,el}))
-        }
-        if (activeTool === 'transition') {
-            const el = {
-                id,
-                type: 'transition',
-                position,
-                data: { label: 't'+transitionLabel },
-            }
-            setNodes((nds) => nds.concat(el))
-            dispatch(addElementToNet({type:el.type,el}))
-        }
-    }, [reactFlowInstance, nodes, activeTool, setNodes, dispatch])
-
-    const onConnect = useCallback((params) => {
-        const sourceType = reactFlowInstance.getNode(params.source).type
-        const targetType = reactFlowInstance.getNode(params.target).type
-        let alreadyExist = false
-        reactFlowInstance.getEdges().forEach((t) => {
-            if (t.source === params.source && t.target === params.target) {
-                alreadyExist = true
-            }
-        })
-        if (sourceType !== targetType && !alreadyExist) {
-            const el = {
-                id: edges.length === 0 ? '1' : String(Math.max(...edges.map(n => parseInt(n.id))) + 1),
-                type: 'straight',
-                source: String(params.source),
-                target: String(params.target),
-                label: '1',
-                markerEnd: {type: MarkerType.ArrowClosed}
-            }
-            setEdges((eds) => eds.concat(el))
-            dispatch(addElementToNet({type:el.type,el}))
-        } else if (sourceType === targetType) {
-            const toast = {
-                isVisible: true,
-                context: 'pending',
-                title: 'Oh oh... Attention!',
-                msg: 'You can\'t connect two nodes of the same type.'
-            }
-            dispatch(setToastOpt(toast))
-            setTimeout(() => {
-                dispatch(setToastOpt({isVisible:false}))
-            }, 20000)
-        }
-    }, [reactFlowInstance, edges, setEdges, dispatch])
-
-    const onNodeClick = useCallback((event, node) => {
-        if (activeTool === 'pointer') {
-            dispatch(setElementToModify(node))
-            dispatch(setIsSidebarVisible(true))
-        } else {
-            const toast = {
-                isVisible: true,
-                context: 'dark',
-                title: 'Hint!',
-                msg: 'Select the POINTER tool if you want to change element\'s options.'
-            }
-            dispatch(setToastOpt(toast))
-            setTimeout(() => {
-                dispatch(setToastOpt({isVisible:false}))
-            }, 10000)
-        }
-    },[activeTool, dispatch])
-
-    const onEdgeClick = useCallback((event, edge) => {
-        if (activeTool === 'pointer') {
-            dispatch(setElementToModify(edge))
-            dispatch(setIsSidebarVisible(true))
-        } else {
-            const toast = {
-                isVisible: true,
-                context: 'dark',
-                title: 'Hint!',
-                msg: 'Select the POINTER tool if you want to change element\'s options.'
-            }
-            dispatch(setToastOpt(toast))
-            setTimeout(() => {
-                dispatch(setToastOpt({isVisible:false}))
-            }, 10000)
-        }
-    },[activeTool, dispatch])
-
-    const onResetCanvas = useCallback(() => {
-        reactFlowInstance.setNodes([])
-        reactFlowInstance.setEdges([])
-        dispatch(resetNet())
-        dispatch(setModalOpt({isVisible:false}))
-        dispatch(setActiveTool('place'))
-    },[reactFlowInstance, dispatch])
-
-    const onSaveCanvas = useCallback(() => {
-        dispatch(setActiveTool('save'))
-        dispatch(setIsSelectable(false))
-        let toast = {}
-        const currentNodes = reactFlowInstance.getNodes().map(n => n.data.label)
-        const checkDuplicated = currentNodes.filter((n,i) => currentNodes.indexOf(n) !== i)
-        if (checkDuplicated.length) {
-            toast = {
-                isVisible: true,
-                context: 'pending',
-                title: 'Oh oh... Attention!',
-                msg: 'It\'s not possible to have two or more nodes with the same label ( '+checkDuplicated+' ).'
-            }
-        } else {
-            dispatch(saveNet({nodes:reactFlowInstance.getNodes(),edges:reactFlowInstance.getEdges()}))
-            toast = {
-                isVisible: true,
-                context: 'success',
-                title: 'Success!',
-                msg: 'Operation successfully completed. Now you can surf pages and keep your Petri Net safe!'
-            }    
-        }
-        dispatch(setToastOpt(toast))
-        setTimeout(() => {
-            dispatch(setActiveTool('place'))
-        }, 100)
-        setTimeout(() => {
-            dispatch(setToastOpt({isVisible:false}))
-        }, 10000)
-
-    },[reactFlowInstance, dispatch])
-
-    const onUpdateEl = useCallback((el) => {
-        if (el.type === 'place' || el.type === 'transition') {
-            reactFlowInstance.setNodes((nds) => [...nds, el])            
-        } else {
-            reactFlowInstance.setEdges((eds) => {
-                let index = 0
-                eds.forEach((e,i) => {
-                    if (e.id === el.id) {
-                        index = i
-                    }
-                })
-                eds.splice(index,1,el)
-                return eds
-            })
-        }
-        dispatch(updateElementFromNet({type:el.type,el}))
-        dispatch(setIsSidebarVisible(false))
-        dispatch(setElementToModify({}))
-    },[reactFlowInstance, dispatch])
-
-    const onDeleteEl = useCallback((el) => {
-        if (el.type === 'place' || el.type === 'transition') {
-            reactFlowInstance.deleteElements({nodes:[el],edges:[]})
-            setTimeout(() => {
-                dispatch(addElementToNet({type:'edges',el:reactFlowInstance.getEdges()}))
-            },1000)
-        } else {
-            reactFlowInstance.deleteElements({nodes:[],edges:[el]})
-        }
-        dispatch(deleteElementFromNet({type:el.type,el}))
-        dispatch(setIsSidebarVisible(false))
-        dispatch(setElementToModify({}))
-    },[reactFlowInstance, dispatch])
-
-    const onChangeStyle = useCallback((target) => {
-        if (reactFlowInstance.getEdges().length) {
-            reactFlowInstance.setEdges((eds) => {
-                eds.forEach((e) => {
-                    e.type = canvasOpt[target].arcType
-                })
-                return eds
-            })                
-        } else {
-            dispatch(setCanvasOpt({target,opt:{arcType:'straight'}}))
-        }
-        dispatch(setModalOpt({isVisible:false}))
-    },[reactFlowInstance, dispatch, canvasOpt])
-
-    return (
-        <>
+    return <>
         <Toast opt={toastOpt} />
-        <Modal opt={modalOpt} canvasOpt={canvasOpt} onResetCanvas={onResetCanvas} onChangeStyle={onChangeStyle} />
-        <Sidebar isVisible={isSidebarVisible} onDelete={onDeleteEl} onUpdate={onUpdateEl} />
-        <EditorControls onSaveCanvas={onSaveCanvas} />
-        <div className="grid grid-cols-12 gap-5 mt-5">
-            <div className="col-span-12">
-                <ReactFlowProvider>
-                    <div className="box p-5 reactflow-wrapper" style={{ height:(window.innerHeight-20-( reactFlowWrapper.current ? reactFlowWrapper.current.getBoundingClientRect().top : 0))}} ref={reactFlowWrapper}>
-                        <ReactFlow
-                            nodes={nodes}
-                            edges={edges}
-                            defaultzoom={1.5}
-                            minZoom={0.2}
-                            maxZoom={4}
-                            zoomOnScroll={false}
-                            nodeTypes={nodeTypes}
-                            elementsSelectable={isSelectable}
-                            onInit={setReactFlowInstance}
-                            onPaneClick={onPaneClick}
-                            onNodesChange={onNodesChange}
-                            onEdgesChange={onEdgesChange}
-                            onConnect={onConnect}
-                            onNodeClick={onNodeClick}
-                            onEdgeClick={onEdgeClick}
-                        >
-                            <MiniMap zoomable pannable className='hidden md:block' />
-                            <Controls />
-                            <Background />
-                        </ReactFlow>
-                    </div>
-                </ReactFlowProvider>
-            </div>
+        <Modal opt={modalOpt} canvasOpt={canvasOpt} onResetCanvas={resetCanvas} onChangeStyle={target => {
+            update(nodes, edges.map(edge => ({ ...edge, type: canvasOpt[target].arcType })))
+            dispatch(setModalOpt({ isVisible: false }))
+        }} />
+        <Sidebar isVisible={isSidebarVisible} onDelete={deleteElement} onUpdate={updateElement} />
+        <EditorControls onSaveCanvas={() => { persist(); setMessage('Net saved on this browser.') }} />
+        <div className="petri-actions editor-actions">
+            <Link to="../token-game" className="btn btn-primary">Run token game</Link>
+            <Link to="../reachability" className="btn btn-outline-primary">View marking diagrams</Link>
+            <button type="button" className="btn btn-outline-secondary" onClick={() => fileInput.current.click()}>Open net file</button>
+            <button type="button" className="btn btn-outline-secondary" disabled={!nodes.length}
+                onClick={() => downloadNet(nodes, edges)}>Download net file</button>
+            <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={importNet} />
+            <span role="status">{message}</span>
+            {fileError && <span role="alert" className="petri-deadlock">{fileError}</span>}
         </div>
-        </>
-    )
+        <div className="box petri-canvas editor-canvas" ref={wrapper}>
+            <ReactFlow nodes={nodes} edges={edges} minZoom={0.05} maxZoom={4}
+                zoomOnScroll={false} nodeTypes={nodeTypes} elementsSelectable={isSelectable}
+                deleteKeyCode={null} onInit={setFlow} onPaneClick={addNode} onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange} onConnect={addArc} onNodeClick={editElement} onEdgeClick={editElement}
+                onNodeDragStop={(_, node, dragged) => {
+                    const positions = new Map((dragged?.length ? dragged : [node]).map(item => [item.id, item.position]))
+                    persist(nodes.map(item => positions.has(item.id)
+                        ? { ...item, position: positions.get(item.id) } : item))
+                }}
+                fitView>
+                <MiniMap zoomable pannable className="hidden md:block" />
+                <Controls /><Background gap={20} />
+            </ReactFlow>
+        </div>
+    </>
 }

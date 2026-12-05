@@ -38,12 +38,12 @@ export const Nav = ({classes, mobileCss}) => {
                     </div>
                 </NavLink>
                 <ul>
-                    <li>
-                        <NavLink to={r.simulation.children[0].uri} className={({ isActive }) => isActive ? classes.a + ' ' + classes.active : classes.a} onClick={() => dispatch(setMobileMenu({mobileCss:'hidden',openMenu:''}))}>
+                    {r.simulation.children.map(route => <li key={route.slug}>
+                        <NavLink to={route.uri} className={({ isActive }) => isActive ? classes.a + ' ' + classes.active : classes.a} onClick={() => dispatch(setMobileMenu({mobileCss:'hidden',openMenu:''}))}>
                             <div className={classes.icon}> <Icon.ChevronRight /> </div>
-                            <div className={classes.title}> {r.simulation.children[0].label} </div>
+                            <div className={classes.title}> {route.label} </div>
                         </NavLink>
-                    </li>
+                    </li>)}
                 </ul>
             </li>
             <li>

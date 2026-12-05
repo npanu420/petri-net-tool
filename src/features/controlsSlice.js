@@ -81,6 +81,9 @@ export const controlsSlice = createSlice({
                     case 'token':
                         state.elementToModify.data = {...state.elementToModify.data, tokens: String(action.payload.value)}
                         break
+                    case 'capacity':
+                        state.elementToModify.data = {...state.elementToModify.data, capacity: String(action.payload.value)}
+                        break
                     case 'cardinality':
                         state.elementToModify = {...state.elementToModify, label: String(action.payload.value)}
                         break

@@ -1,5 +1,5 @@
 import React from 'react'
-import { useCallback } from "react"
+import { useCallback, useState } from "react"
 import { X } from "react-feather"
 import { useDispatch, useSelector } from "react-redux"
 import { getElementToModify, setElementToModify, setIsSidebarVisible } from "../../features/controlsSlice"
@@ -9,17 +9,19 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
 
     const dispatch = useDispatch()
     const el = useSelector(getElementToModify)
+    const [error, setError] = useState('')
 
     const onSpinner = useCallback((direction, target) => {
-        let num = 0
-        num = target === 'token' ? parseInt(el.data.tokens) : parseInt(el.label)
-        num = num === 0 && direction === 'down' ? 0 : direction === 'up' ? num + 1 : num - 1
-        dispatch(setElementToModify({field:target,value:num}))
+        const value = BigInt((target === 'token' ? el.data.tokens : el.label) || '0')
+        const minimum = BigInt(target === 'token' ? 0 : 1)
+        const next = direction === 'up' ? value + BigInt(1) : value > minimum ? value - BigInt(1) : minimum
+        dispatch(setElementToModify({field:target,value:String(next)}))
     },[el, dispatch])
 
     const onCancelChanges = () => {
         dispatch(setElementToModify({}))
         dispatch(setIsSidebarVisible(false))
+        setError('')
     }
 
     return (
@@ -41,7 +43,10 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                 el.type === 'place' || el.type === 'transition' ? (
                                     <div>
                                         <label htmlFor="new-label" className="form-label">New Label</label>
-                                        <input type="text" id="new-label" className="form-control" value={el.data.label} onChange={(e) => dispatch(setElementToModify({field:'label',value:e.target.value}))} />
+                                        <input type="text" id="new-label" className="form-control" value={el.data.label} onChange={(e) => {
+                                            setError('')
+                                            dispatch(setElementToModify({field:'label',value:e.target.value}))
+                                        }} />
                                     </div>    
                                 ) : null
                             }
@@ -59,8 +64,11 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                                 type="text"
                                                 id="token-spinner"
                                                 className="form-control text-center"
-                                                value={parseInt(el.data.tokens)}
-                                                readOnly
+                                                value={el.data.tokens}
+                                                inputMode="numeric"
+                                                onChange={event => {
+                                                    if (/^\d*$/.test(event.target.value)) dispatch(setElementToModify({field:'token',value:event.target.value}))
+                                                }}
                                             />
                                             <button
                                                 type="button"
@@ -68,6 +76,12 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                                 onClick={() => onSpinner('up','token')}
                                             >+</button>
                                         </div>
+                                        <label htmlFor="place-capacity" className="form-label mt-3">Capacity (optional)</label>
+                                        <input type="text" id="place-capacity" className="form-control" inputMode="numeric"
+                                            placeholder="Unlimited" value={el.data.capacity ?? ''}
+                                            onChange={event => {
+                                                if (/^\d*$/.test(event.target.value)) dispatch(setElementToModify({field:'capacity',value:event.target.value}))
+                                            }} />
                                     </div>
                                 ) : null
                             }
@@ -85,8 +99,11 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                                 type="text"
                                                 id="cardinality-spinner"
                                                 className="form-control text-center"
-                                                value={parseInt(el.label)}
-                                                readOnly
+                                                value={el.label}
+                                                inputMode="numeric"
+                                                onChange={event => {
+                                                    if (/^\d*$/.test(event.target.value)) dispatch(setElementToModify({field:'cardinality',value:event.target.value}))
+                                                }}
                                             />
                                             <button
                                                 type="button"
@@ -97,6 +114,7 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                     </div>
                                 ) : null
                             }
+                            {error && <p role="alert" className="petri-deadlock mt-3">{error}</p>}
                         </div>
                         <div className="modal-footer w-full absolute bottom-0">
                         <button
@@ -107,12 +125,26 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                             <button
                                 type="button"
                                 className="btn btn-danger mr-2 w-full md:w-max mb-2 md:mb-0"
-                                onClick={() => onDelete(el)}
+                                onClick={() => { setError(''); onDelete(el) }}
                             >Delete element</button>
                             <button
                                 type="button"
                                 className="btn btn-primary w-full md:w-max mb-2 md:mb-0"
-                                onClick={() => onUpdate(el)}
+                                onClick={() => {
+                                    if (el.type === 'place' && el.data.tokens === '') {
+                                        setError('Enter the initial token count.')
+                                    } else if (el.type === 'place' && el.data.capacity &&
+                                        BigInt(el.data.tokens) > BigInt(el.data.capacity)) {
+                                        setError('Capacity must be at least the initial token count.')
+                                    } else if (el.type !== 'place' && el.type !== 'transition' &&
+                                        (!el.label || BigInt(el.label) < BigInt(1))) {
+                                        setError('Enter an arc weight of at least one.')
+                                    } else if (!onUpdate(el)) {
+                                        setError('Enter a unique, nonempty node label.')
+                                    } else {
+                                        setError('')
+                                    }
+                                }}
                             >Confirm changes</button>
                         </div>
                         </>

@@ -25,7 +25,7 @@ export const MatrixTable = ({ matrix, labels }) => {
                                     {
                                         row.map((a,j) => {
                                             return (
-                                                <td key={j} className="text-center">{a}</td>
+                                                <td key={j} className="text-center">{String(a)}</td>
                                             )
                                         })
                                     }

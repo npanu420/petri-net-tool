@@ -27,7 +27,7 @@ const routes = {
         slug: '#',
         children: [
         {
-            label: 'Reachability',
+            label: 'Reachability & Coverability',
             uri: '/dashboard/reachability',
             slug: 'reachability',
         },
@@ -37,7 +37,7 @@ const routes = {
             slug: 'boundedness'
         },
         {
-            label: 'Liveness (Beta)',
+            label: 'Liveness & Deadlocks',
             uri: '/dashboard/liveness',
             slug: 'liveness'
         },
@@ -57,7 +57,7 @@ const routes = {
             slug: 't-invariants'
         },
         {
-            label: 'S-Invariants',
+            label: 'P-Invariants',
             uri: '/dashboard/s-invariants',
             slug: 's-invariants'
         },
@@ -65,6 +65,16 @@ const routes = {
             label: 'Siphons & Traps',
             uri: '/dashboard/siphons-traps',
             slug: 'siphons-traps'
+        },
+        {
+            label: 'Fairness',
+            uri: '/dashboard/fairness',
+            slug: 'fairness'
+        },
+        {
+            label: 'Reduction Rules',
+            uri: '/dashboard/reduction-rules',
+            slug: 'reduction-rules'
         }
     ]}
 }

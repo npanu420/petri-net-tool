@@ -1,108 +1,27 @@
 import { createSlice } from '@reduxjs/toolkit'
+import { readNet } from '../petriNet'
 
-const initialState = {
-    places: [],
-    transitions: [],
-    arcs: []
-}
-
-const makeDataPersistent = (state) => {
-    localStorage.setItem('places', JSON.stringify(state.places))
-    localStorage.setItem('transitions', JSON.stringify(state.transitions))
-    localStorage.setItem('arcs', JSON.stringify(state.arcs))
-}
-
-export const netSlice = createSlice({
+const netSlice = createSlice({
     name: 'net',
-    initialState,
+    initialState: readNet,
     reducers: {
-        addElementToNet: (state, action) => {
-            switch (action.payload.type) {
-                case 'place':
-                    state.places = action.payload.el.length > 0 ? action.payload.el : [...state.places,action.payload.el]
-                break
-                case 'transition':
-                    state.transitions =  action.payload.el.length > 0 ? action.payload.el : [...state.transitions,action.payload.el]
-                break
-                default:
-                    state.arcs = action.payload.el.length > 0 ? action.payload.el : [...state.arcs,action.payload.el]
-                break
+        saveNet: (_, { payload: { nodes, edges } }) => {
+            const cleanNodes = nodes.map(({ id, type, position, data }) => ({ id, type, position, data }))
+            const state = {
+                places: cleanNodes.filter(node => node.type === 'place'),
+                transitions: cleanNodes.filter(node => node.type === 'transition'),
+                arcs: edges.map(({ id, type, source, target, label, markerEnd }) =>
+                    ({ id, type, source, target, label, markerEnd })),
             }
-            makeDataPersistent(state)
+            for (const [key, values] of Object.entries(state)) localStorage.setItem(key, JSON.stringify(values))
+            return state
         },
-        updateElementFromNet: (state, action) => {
-            switch (action.payload.type) {
-                case 'place':
-                    state.places.forEach((p,i) => {
-                        if (p.id === action.payload.el.id) {
-                            state.places.splice(i,1,action.payload.el)
-                        }
-                    })
-                break
-                case 'transition':
-                    state.transitions.forEach((p,i) => {
-                        if (p.id === action.payload.el.id) {
-                            state.transitions.splice(i,1,action.payload.el)
-                        }
-                    })
-                break
-                default:
-                    state.arcs.forEach((p,i) => {
-                        if (p.id === action.payload.el.id) {
-                            state.arcs.splice(i,1,action.payload.el)
-                        }
-                    })
-                break
-            }
-            makeDataPersistent(state)
+        resetNet: () => {
+            for (const key of ['places', 'transitions', 'arcs']) localStorage.removeItem(key)
+            return { places: [], transitions: [], arcs: [] }
         },
-        deleteElementFromNet: (state, action) => {
-            switch (action.payload.type) {
-                case 'place':
-                    state.places.forEach((p,i) => {
-                        if (p.id === action.payload.el.id) {
-                            state.places.splice(i,1)
-                        }
-                    })
-                break
-                case 'transition':
-                    state.transitions.forEach((p,i) => {
-                        if (p.id === action.payload.el.id) {
-                            state.transitions.splice(i,1)
-                        }
-                    })
-                break
-                default:
-                    state.arcs.forEach((p,i) => {
-                        if (p.id === action.payload.el.id) {
-                            state.arcs.splice(i,1)
-                        }
-                    })
-                break
-            }
-            makeDataPersistent(state)
-        },
-        resetNet: (state) => {
-            state.places = []
-            state.transitions = []
-            state.arcs = []
-            localStorage.clear()
-        },
-        saveNet: (state, action) => {
-            const places = action.payload.nodes.filter(e => e.type === 'place')
-            const transitions = action.payload.nodes.filter(e => e.type === 'transition')
-            state.places = places
-            state.transitions = transitions
-            state.arcs = action.payload.edges
-            makeDataPersistent(state)
-        }
-    }
+    },
 })
 
-// selectors
-export const getPlaces = state => state.net.places
-export const getTransitions = state => state.net.transitions
-export const getArcs = state => state.net.arcs
-
-export const { addElementToNet, resetNet, updateElementFromNet, deleteElementFromNet, saveNet } = netSlice.actions;
+export const { resetNet, saveNet } = netSlice.actions
 export default netSlice.reducer

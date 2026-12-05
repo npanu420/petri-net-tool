@@ -1,81 +1,48 @@
 import React from 'react'
-import { MatrixTable } from "./MatrixTable"
-import { initMatrices, matrixDifference, matrixTranspose } from "./utils"
+import { MatrixTable } from './MatrixTable'
+import { readMatrices } from './utils'
 
-export const IncidenceMatrix = () => {
+function Neighbourhoods({ places, rules }) {
+    const hasArc = value => value > BigInt(0)
+    const names = entries => entries.map(entry => entry.data.label).join(', ') || '∅'
+    const rows = [
+        ...places.map((place, i) => ({
+            node: place,
+            pre: rules.filter(rule => hasArc(rule.post[i])),
+            post: rules.filter(rule => hasArc(rule.pre[i])),
+        })),
+        ...rules.map(rule => ({
+            node: rule,
+            pre: places.filter((_, i) => hasArc(rule.pre[i])),
+            post: places.filter((_, i) => hasArc(rule.post[i])),
+        })),
+    ]
+    return <table className="petri-table">
+        <thead><tr><th>Node</th><th>Preset •x</th><th>Postset x•</th></tr></thead>
+        <tbody>{rows.map(({ node, pre, post }) => <tr key={node.id}>
+            <th scope="row">{node.data.label}</th><td>{names(pre)}</td><td>{names(post)}</td>
+        </tr>)}</tbody>
+    </table>
+}
 
-    const places = JSON.parse(localStorage.getItem('places'))
-    const transitions = JSON.parse(localStorage.getItem('transitions'))
-    const arcs = JSON.parse(localStorage.getItem('arcs'))
-    const { pre, post, labels } = places && transitions && arcs ? initMatrices(places, transitions, arcs) : {pre:[],post:[],labels:[]}
-    const labelsTranspose = {
-        columns: labels.rows,
-        rows: labels.columns
-    }
-
-    return(
-        <>
-        <div className="intro-y grid grid-cols-12 gap-6 mt-5">
-            <div className="col-span-12">
-                <div className="intro-y box p-5">
-                    <h2 className="text-lg font-medium mr-auto">Incidence Matrix</h2>
-                    <p className="text-slate-500 mt-2">For a Petri Net with <em>n</em> transitions and <em>m</em> places, the <strong>incidence matrix</strong> is <em>n</em> by <em>m</em> matrix of the form A = [a<sub>ij</sub>] where <strong>a<sub>ij</sub> = O(t<sub>i</sub>, P<sub>j</sub>) - I(t<sub>i</sub>, P<sub>j</sub>)</strong></p>
-                    <p className="text-slate-500 mt-2">The <strong>transpose</strong> of the incidence matrix A<sup>T</sup> is an <em>m</em> by <em>n</em> matrix in which the rows of the transpose are the columns of the incidence matrix.</p>
-                </div>
-            </div>
-        </div>
-        <div className="intro-y grid grid-cols-12 gap-6 mt-5">
-            <div className="col-span-12 lg:col-span-6">
-                <div className="intro-y box">
-                    <div className="flex flex-col sm:flex-row items-center p-5 border-b border-slate-200/60 dark:border-darkmode-400">
-                        <h2 className="font-medium text-base mr-auto">
-                            Post-incidence Matrix ➝ O(t<sub>i</sub>, P<sub>j</sub>)
-                        </h2>
-                    </div>
-                    <div className="p-5">
-                        <MatrixTable matrix={post} labels={labels} />
-                    </div>
-                </div>
-            </div>
-            <div className="col-span-12 lg:col-span-6">
-                <div className="intro-y box">
-                    <div className="flex flex-col sm:flex-row items-center p-5 border-b border-slate-200/60 dark:border-darkmode-400">
-                        <h2 className="font-medium text-base mr-auto">
-                            Pre-incidence Matrix ➝ I(t<sub>i</sub>, P<sub>j</sub>)
-                        </h2>
-                    </div>
-                    <div className="p-5">
-                        <MatrixTable matrix={pre} labels={labels} />
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div className="intro-y grid grid-cols-12 gap-6 mt-5">
-            <div className="col-span-12 lg:col-span-6">
-                <div className="intro-y box">
-                    <div className="flex flex-col sm:flex-row items-center p-5 border-b border-slate-200/60 dark:border-darkmode-400">
-                        <h2 className="font-medium text-base mr-auto">
-                            Incidence Matrix ➝ A<sub>ij</sub> = ( O(t<sub>i</sub>, P<sub>j</sub>) - I(t<sub>i</sub>, P<sub>j</sub>) )
-                        </h2>
-                    </div>
-                    <div className="p-5">
-                        <MatrixTable matrix={matrixDifference(post,pre)} labels={labels} />
-                    </div>
-                </div>
-            </div>
-            <div className="col-span-12 lg:col-span-6">
-                <div className="intro-y box">
-                    <div className="flex flex-col sm:flex-row items-center p-5 border-b border-slate-200/60 dark:border-darkmode-400">
-                        <h2 className="font-medium text-base mr-auto">
-                            Incidence Matrix Transposed ➝ A<sup>T</sup>
-                        </h2>
-                    </div>
-                    <div className="p-5">
-                        <MatrixTable matrix={matrixTranspose(matrixDifference(post,pre))} labels={labelsTranspose} />
-                    </div>
-                </div>
-            </div>
-        </div>
-        </>
-    )
+export function IncidenceMatrix() {
+    const { pre, post, A, C, labels, places, rules } = readMatrices()
+    const reversed = { rows: labels.columns, columns: labels.rows }
+    return <section className="box p-5 mt-5 petri-panel">
+        <h2>Incidence Matrix</h2>
+        <p>C = Post − Pre has one row per place and one column per transition. The slides also use A = Cᵀ.</p>
+        <h3>C · places × transitions</h3>
+        <MatrixTable matrix={C} labels={reversed} />
+        <details className="petri-details"><summary>A · transitions × places</summary>
+            <MatrixTable matrix={A} labels={labels} />
+        </details>
+        <details className="petri-details"><summary>Pre and Post weights · transitions × places</summary>
+            <h3>Pre</h3><MatrixTable matrix={pre} labels={labels} />
+            <h3>Post</h3><MatrixTable matrix={post} labels={labels} />
+        </details>
+        {Boolean(places.length || rules.length) && <details className="petri-details">
+            <summary>Preset and postset</summary>
+            <Neighbourhoods places={places} rules={rules} />
+        </details>}
+    </section>
 }
