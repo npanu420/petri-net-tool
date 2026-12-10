@@ -10,18 +10,14 @@ const netSlice = createSlice({
             const state = {
                 places: cleanNodes.filter(node => node.type === 'place'),
                 transitions: cleanNodes.filter(node => node.type === 'transition'),
-                arcs: edges.map(({ id, type, source, target, label, markerEnd }) =>
-                    ({ id, type, source, target, label, markerEnd })),
+                arcs: edges.map(({ id, type, source, target, label, markerEnd, controlOffset }) =>
+                    ({ id, type, source, target, label, markerEnd, controlOffset })),
             }
             for (const [key, values] of Object.entries(state)) localStorage.setItem(key, JSON.stringify(values))
             return state
         },
-        resetNet: () => {
-            for (const key of ['places', 'transitions', 'arcs']) localStorage.removeItem(key)
-            return { places: [], transitions: [], arcs: [] }
-        },
     },
 })
 
-export const { resetNet, saveNet } = netSlice.actions
+export const { saveNet } = netSlice.actions
 export default netSlice.reducer

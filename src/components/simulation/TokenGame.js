@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import ReactFlow, { Background, BaseEdge, Controls, getBezierPath, getSmoothStepPath, getStraightPath } from 'reactflow'
+import ReactFlow, { Background, BaseEdge, Controls } from 'reactflow'
 import { Link } from 'react-router-dom'
 import { compileNet, enabled, fire, formatMarking, readNet } from '../../petriNet'
 import { PlaceNode } from './PlaceNode'
 import { TransitionNode } from './TransitionNode'
+import { getArcPath } from './arcPath'
 import './css/editor.css'
 
 const nodeTypes = { place: PlaceNode, transition: TransitionNode }
@@ -18,9 +19,7 @@ function MovingToken({ path, index, color }) {
 }
 
 function TokenArc({ id, data, label, markerEnd, ...position }) {
-    const shape = data.shape === 'straight' ? getStraightPath :
-        data.shape === 'smoothstep' || data.shape === 'step' ? getSmoothStepPath : getBezierPath
-    const [path, x, y] = shape({ ...position, borderRadius: data.shape === 'step' ? 0 : 5 })
+    const [path, x, y] = getArcPath(position, data.shape ?? 'default', data.controlOffset)
     const moving = data.moving && !data.reducedMotion
     const weight = BigInt(label)
     const dots = Number(weight > BigInt(4) ? BigInt(1) : weight)
@@ -132,7 +131,7 @@ export function TokenGame() {
     ]
     const edges = saved.arcs.map(arc => ({
         ...arc, selected: false, type: 'tokenArc', label: String(arc.label ?? 1), data: {
-            shape: arc.type, reducedMotion, animationKey: history.length + '-' + animation?.phase,
+            shape: arc.type, controlOffset: arc.controlOffset, reducedMotion, animationKey: history.length + '-' + animation?.phase,
             moving: Boolean(animation && BigInt(arc.label ?? 1) > BigInt(0) && (
                 animation.phase === 'consume' ? arc.target === animation.rule.id : arc.source === animation.rule.id
             )),
