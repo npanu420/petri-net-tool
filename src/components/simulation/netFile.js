@@ -37,14 +37,18 @@ export function parseNetFile(text) {
     const arcIds = new Set()
     const types = new Set(['straight', 'step', 'smoothstep', 'default', 'simplebezier'])
     const edges = net.arcs.map(arc => {
-        const { id, source, target, type, label = 1 } = arc ?? {}
+        const { id, source, target, type, label = 1, controlOffset } = arc ?? {}
         if (typeof id !== 'string' || !id || arcIds.has(id) ||
             !ids.has(source) || !ids.has(target) || ids.get(source) === ids.get(target) || !natural(label)) {
             throw new Error('Arcs need a unique ID, an integer weight and endpoints of opposite types.')
         }
+        if (controlOffset !== undefined && (!Number.isFinite(controlOffset?.x) || !Number.isFinite(controlOffset?.y))) {
+            throw new Error('Arc control offsets must contain finite coordinates.')
+        }
         arcIds.add(id)
         return { id, source, target, type: types.has(type) ? type : 'straight',
-            label: String(BigInt(label)), markerEnd: { type: 'arrowclosed' } }
+            label: String(BigInt(label)), markerEnd: { type: 'arrowclosed' },
+            ...(controlOffset && { controlOffset: { x: controlOffset.x, y: controlOffset.y } }) }
     })
     return { nodes, edges }
 }

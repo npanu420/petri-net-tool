@@ -27,6 +27,16 @@ Open [localhost:3000](http://localhost:3000). On macOS or Linux, use `npm` in pl
 
 The theory follows the course slides in `petri-nets_Part1four.pptx` and `9) Petri-nets A.Y. 2025-2026.pdf`. The app uses the untimed place/transition model.
 
+## Editing a net
+
+- Use **Build** to add places, transitions or arcs. Select **Add arc** and drag from a right handle to a left handle on a node of the opposite type.
+- Use **Select / Move** to select an element. Shift-click to add elements to the selection, or Shift-drag on the canvas to select an area. Drag a selected node to move the group. **Snap to Grid** aligns newly added or dragged nodes to the nearest point of the 20-unit grid. Groups keep their spacing.
+- Click the name of a place or transition to rename it. Select a place and use **+** or **−** to adjust its initial tokens between zero and its capacity.
+- Click a place, transition or arc to reveal its **Delete** button on the canvas. You can also press **Delete** to remove the selection or use **Eraser** to remove individual elements by clicking them. Removing a node also removes its attached arcs.
+- Click the number on an arc to edit its weight directly. Press **Enter** or use the check button to save. Press **Escape**, use the cancel button or click elsewhere on the canvas to discard the draft.
+- Double-click an element or use **Edit selected element** to change its properties. Choose Straight, Curved or Orthogonal for an arc, then drag the handle on a selected curved or orthogonal arc to adjust its path. Use **Reset arc path** to return to automatic routing.
+- Use **Undo** (Ctrl+Z) and **Redo** (Ctrl+Y or Ctrl+Shift+Z) during the editing session. A drag of a node, a group or an arc handle counts as one edit. **Download net file** saves positions and arc routes, and **Open net file** restores them.
+
 ## Acknowledgments
 
 - **[@reactjs](https://reactjs.org/)**

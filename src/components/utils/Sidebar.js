@@ -3,6 +3,7 @@ import { useCallback, useState } from "react"
 import { X } from "react-feather"
 import { useDispatch, useSelector } from "react-redux"
 import { getElementToModify, setElementToModify, setIsSidebarVisible } from "../../features/controlsSlice"
+import { arcStyles } from '../simulation/arcPath'
 import './css/utils.css'
 
 export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
@@ -10,9 +11,10 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
     const dispatch = useDispatch()
     const el = useSelector(getElementToModify)
     const [error, setError] = useState('')
+    const [existingZeroWeight] = useState(() => BigInt(el.type === 'place' || el.type === 'transition' ? 1 : el.label ?? 1) === BigInt(0))
 
     const onSpinner = useCallback((direction, target) => {
-        const value = BigInt((target === 'token' ? el.data.tokens : el.label) || '0')
+        const value = BigInt((target === 'token' ? el.data.tokens : el.label ?? '1') || '0')
         const minimum = BigInt(target === 'token' ? 0 : 1)
         const next = direction === 'up' ? value + BigInt(1) : value > minimum ? value - BigInt(1) : minimum
         dispatch(setElementToModify({field:target,value:String(next)}))
@@ -25,10 +27,11 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
     }
 
     return (
-        <div className={'modal modal-slide-over overflow-y-auto ' + (isVisible && el && Object.keys(el).length !== 0 ? 'show' : '')}>
+        <div className={'modal modal-slide-over overflow-y-auto ' + (isVisible && el && Object.keys(el).length !== 0 ? 'show' : '')}
+            role="dialog" aria-modal="true" aria-label="Edit selected element">
             <div className="modal-dialog">
                 <div className="modal-content">
-                    <button type="button" className="sidebar-close" onClick={onCancelChanges}>
+                    <button type="button" className="sidebar-close" aria-label="Close editor" onClick={onCancelChanges}>
                         <X className="w-8 h-8 text-slate-400" />
                     </button>
                     { el && Object.keys(el).length !== 0 ? (
@@ -38,7 +41,7 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                 el.type === 'place' ? 'Place '+el.data.label : (el.type === 'transition' ? 'Transition '+el.data.label : 'Edge')
                             }</h2>
                         </div>
-                        <div className="modal-body">
+                        <div className="modal-body editor-sidebar-body">
                             {
                                 el.type === 'place' || el.type === 'transition' ? (
                                     <div>
@@ -99,7 +102,7 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                                 type="text"
                                                 id="cardinality-spinner"
                                                 className="form-control text-center"
-                                                value={el.label}
+                                                value={el.label ?? '1'}
                                                 inputMode="numeric"
                                                 onChange={event => {
                                                     if (/^\d*$/.test(event.target.value)) dispatch(setElementToModify({field:'cardinality',value:event.target.value}))
@@ -111,6 +114,17 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                                 onClick={() => onSpinner('up','cardinality')}
                                             >+</button>
                                         </div>
+                                        <label htmlFor="arc-style" className="form-label mt-3">Arc style</label>
+                                        <select id="arc-style" className="form-control" value={el.type ?? 'default'}
+                                            onChange={event => dispatch(setElementToModify({ field: 'arcType', value: event.target.value }))}>
+                                            {arcStyles.map(({ type, label }) => <option key={type} value={type}>{label}</option>)}
+                                            {el.type === 'smoothstep' && <option value="smoothstep">Rounded orthogonal</option>}
+                                            {el.type === 'simplebezier' && <option value="simplebezier">Simple Bézier</option>}
+                                        </select>
+                                        {el.controlOffset && <button type="button" className="btn btn-outline-secondary mt-3"
+                                            onClick={() => dispatch(setElementToModify({ field: 'resetArcControl' }))}>
+                                            Reset arc path
+                                        </button>}
                                     </div>
                                 ) : null
                             }
@@ -137,7 +151,7 @@ export const Sidebar = ({isVisible, onDelete, onUpdate}) => {
                                         BigInt(el.data.tokens) > BigInt(el.data.capacity)) {
                                         setError('Capacity must be at least the initial token count.')
                                     } else if (el.type !== 'place' && el.type !== 'transition' &&
-                                        (!el.label || BigInt(el.label) < BigInt(1))) {
+                                        (el.label === '' || (!existingZeroWeight && BigInt(el.label ?? 1) < BigInt(1)))) {
                                         setError('Enter an arc weight of at least one.')
                                     } else if (!onUpdate(el)) {
                                         setError('Enter a unique, nonempty node label.')

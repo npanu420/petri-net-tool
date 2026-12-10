@@ -15,14 +15,23 @@
     justify-content: center;
     cursor: default;
 }
-.my-custom-node label{
+.petri-node-name {
     font-weight: 500;
     font-size: 18px;
     position: absolute;
     bottom: -25px;
     max-width: 200px;
     overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+}
+.editor-node-name {
+    cursor: pointer;
+    text-underline-offset: 0.18em;
+}
+.editor-node-name:hover,
+.editor-node-name:focus-visible {
+    text-decoration: underline;
 }
 .my-custom-node .react-flow__handle{
     width: 12px;
@@ -103,10 +112,221 @@
 .editor-canvas {
     height: clamp(390px, 65vh, 790px);
 }
+.editor-controls {
+    display: grid;
+    gap: 0.65rem;
+}
+.editor-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+.editor-tool-group {
+    padding: 0.35rem 0.45rem 0.45rem;
+    border: 1px solid #d5e0eb;
+    border-radius: 0.5rem;
+    background: #edf3fa;
+}
+.editor-tool-group-label {
+    margin-bottom: 0.25rem;
+    color: #233f5c;
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+.editor-tool-buttons {
+    display: flex;
+    gap: 0.3rem;
+}
+.editor-toolbar .nav-link {
+    padding: 0.5rem;
+}
+.editor-toolbar .nav-link:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+.editor-select .my-custom-node {
+    cursor: grab;
+}
+.editor-canvas .react-flow__node.dragging .my-custom-node {
+    cursor: grabbing;
+}
+.editor-canvas .react-flow__node.selected .my-custom-node {
+    box-shadow: 0 0 0 3px #fff, 0 0 0 6px #2563eb;
+}
+.editor-delete-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 34px;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid #d5e0eb;
+    border-radius: 0.4rem;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(35 63 92 / 0.15);
+    color: #a61f30;
+    font-weight: 600;
+    pointer-events: auto;
+    white-space: nowrap;
+}
+.editor-delete-button:hover,
+.editor-delete-button:focus-visible {
+    border-color: #b91c1c;
+    background: #fff1f2;
+}
+.editor-node-actions {
+    display: flex;
+    gap: 0.35rem;
+}
+.editor-token-actions {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    overflow: hidden;
+    border: 1px solid #d5e0eb;
+    border-radius: 0.4rem;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(35 63 92 / 0.15);
+    color: #087457;
+    font-weight: 600;
+    pointer-events: auto;
+}
+.editor-token-actions button {
+    align-self: stretch;
+    display: grid;
+    place-items: center;
+    width: 1.8rem;
+}
+.editor-token-actions button:not(:disabled):hover,
+.editor-token-actions button:focus-visible {
+    background: #e8f7ef;
+}
+.editor-token-actions button:focus-visible {
+    outline: 1px solid #087457;
+    outline-offset: -2px;
+}
+.editor-token-actions button:disabled {
+    opacity: 0.55;
+    cursor: default;
+}
+.editor-canvas .react-flow__edgelabel-renderer {
+    z-index: 1;
+}
+.editor-arc-weight,
+.editor-arc-weight-form {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    pointer-events: auto;
+}
+.editor-arc-weight {
+    border-radius: 0.25rem;
+    background: #fff;
+    padding: 0.15rem 0.35rem;
+    color: #233f5c;
+    font-size: 0.875rem;
+    line-height: 1;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+.editor-arc-weight:hover,
+.editor-arc-weight:focus-visible {
+    outline: 1px solid #2563eb;
+}
+.editor-inline-form {
+    width: max-content;
+    border: 1px solid #000;
+    border-radius: 0.3rem;
+    background: #fff;
+    white-space: nowrap;
+}
+.editor-arc-weight-form {
+    z-index: 1;
+}
+.editor-node-name-form {
+    position: relative;
+    pointer-events: auto;
+}
+.editor-inline-entry {
+    display: flex;
+}
+.editor-inline-entry input {
+    width: 2.75rem;
+    height: 1.75rem;
+    padding: 0 0.2rem;
+    border-inline: 1px solid #000;
+    color: #111;
+    font-size: 0.8125rem;
+    text-align: center;
+}
+.editor-node-name-form input {
+    width: 7.5rem;
+    padding-inline: 0.45rem;
+    text-align: left;
+}
+.editor-inline-entry input[aria-invalid="true"] {
+    background: #fff1f2;
+}
+.editor-inline-entry button {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    color: #233f5c;
+}
+.editor-inline-entry button:hover {
+    background: #edf4ff;
+}
+.editor-inline-entry :focus-visible {
+    outline: 1px solid #000;
+    outline-offset: -2px;
+}
+.editor-inline-form [role="alert"] {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.15rem 0.35rem;
+    border-radius: 0.25rem;
+    background: #fff;
+    font-size: 0.75rem;
+}
+.editor-canvas .editor-arc-handle {
+    fill: #fff;
+    stroke: #1d4ed8;
+    stroke-width: 2px;
+    pointer-events: all;
+    cursor: grab;
+    touch-action: none;
+}
+.editor-canvas .editor-arc-handle:active {
+    cursor: grabbing;
+}
+.editor-eraser .my-custom-node,
+.editor-eraser .react-flow__edge,
+.editor-eraser .editor-arc-weight {
+    cursor: crosshair;
+}
+.editor-eraser .react-flow__handle,
+.editor-inline-editing .react-flow__handle {
+    pointer-events: none;
+}
+.editor-sidebar-body {
+    padding-bottom: 5rem;
+}
 .token-canvas .react-flow__edge-path,
 .editor-canvas .react-flow__edge-path {
     stroke: #536f8b;
     stroke-width: 1.7px;
+}
+.editor-canvas .react-flow__edge.selected .react-flow__edge-path {
+    stroke: #1d4ed8;
+    stroke-width: 3px;
+}
+.editor-eraser .react-flow__edge:hover .react-flow__edge-path {
+    stroke: #b91c1c;
+    stroke-width: 3px;
 }
 .token-game-node .react-flow__handle {
     opacity: 0;

@@ -1,5 +1,6 @@
 import React from 'react'
 import { Handle, Position } from 'reactflow';
+import { NodeName } from './NodeName'
 
 export const TransitionNode = ({ data }) => {
 
@@ -8,7 +9,7 @@ export const TransitionNode = ({ data }) => {
             + (data.enabled ? ' token-enabled' : '') + (data.firing ? ' token-firing' : '')}
             title={data.label + (data.simulation ? (data.enabled ? ' · enabled' : ' · disabled') : '')}>
             <Handle type="source" position={Position.Right} />
-            <label htmlFor="text">{data.label}</label>
+            <NodeName label={data.label} editor={data.nameEditor} />
             <Handle type="target" position={Position.Left} />
         </div>
     )
