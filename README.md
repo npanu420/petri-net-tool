@@ -2,7 +2,7 @@
 
 Petri net editor, simulator and analysis tool for the Formal Methods lab.
 
-Maintainer · [npanu420](https://github.com/npanu420)
+Maintainer · [npanu420](https://github.com/npanu420) ; [bearugg](https://github.com/bearugg)
 
 [Open Petri Net Tool](https://npanu420.github.io/petri-net-tool/)
 
